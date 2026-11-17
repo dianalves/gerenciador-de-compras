@@ -2,6 +2,7 @@ services:
   banco:
     image: postgres:16
     container_name: compras-postgres
+    restart: unless-stopped  # volta sozinho quando o Docker/OrbStack abrir
     environment:
       POSTGRES_USER: compras
       POSTGRES_PASSWORD: compras
@@ -16,6 +17,7 @@ services:
   n8n:
     image: docker.n8n.io/n8nio/n8n
     container_name: compras-n8n
+    restart: unless-stopped
     ports:
       - "5678:5678"
     environment:

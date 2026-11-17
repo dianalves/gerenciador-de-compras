@@ -1,0 +1,124 @@
+{
+  "name": "Aviso de essenciais",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 13
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "63c1a444-81c2-4ab1-8814-513deba93eb2",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "http://host.docker.internal:8000/essenciais/alertas",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "01b2b557-3536-41ef-bc9f-bab90727ab1d",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Cada essencial que a API devolveu vira um \"item\" no n8n\nconst itens = $input.all().map(i => i.json).filter(i => i.nome);\n\n// Nada acabando: devolve vazio e o fluxo para aqui (não manda mensagem)\nif (itens.length === 0) return [];\n\nconst linhas = itens.map(i =>\n  i.situacao === 'acabou'\n    ? `• ${i.nome}: acabou`\n    : `• ${i.nome}: ~${Math.round(i.dias_restantes)} dia(s)`\n);\nreturn [{ json: { texto: `🛒 Está acabando:\\n${linhas.join('\\n')}` } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "ad4fd99f-13c2-49df-a072-8195904064d6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "chatId": "8218537799,",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        672,
+        0
+      ],
+      "id": "6e3a838e-b027-41a5-82fb-3970747ecdc3",
+      "name": "Send a text message",
+      "webhookId": "ea3a585d-8cc3-46e4-9d9d-86f7229d01bc",
+      "credentials": {
+        "telegramApi": {
+          "id": "pUGXX5DbiwpodULG",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "7b0c6fd1-bacb-4df4-ace2-116856adc303",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "667e928a7fc8baa4e394d08651d2dc840c4805462c7457f11ef3ba8bf9421d3e"
+  },
+  "nodeGroups": [],
+  "id": "d2X3vkqNTO3raSfi",
+  "tags": []
+}
