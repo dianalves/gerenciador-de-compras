@@ -75,6 +75,11 @@ def test_categorias_casos_reais():
         "SABO.FRANCIS LUXO 90": "higiene",
         "ESP.D.FACE S.BRITE L": "limpeza",
         "CREAM CHEESE POLENGHI 30": "frios_laticinios",
+        "COUVE MANTEIGA": "hortifruti",           # tipo é a 1ª palavra, não "MANTEIGA"
+        "MANTEIGA EXTRA ITAMBE TB": "frios_laticinios",
+        "SAB FRANCIS BRASILIDA 80G": "higiene",   # abreviação expandida: SAB = SABONETE
+        "QUEIJO MUSSARELA RALADA": "frios_laticinios",
+        "AC MUSCULO BOVINO Kg": "carnes",         # 1ª palavra não decide, o resto sim
     }
     for descricao, categoria in esperado.items():
         assert cat(descricao) == categoria, descricao

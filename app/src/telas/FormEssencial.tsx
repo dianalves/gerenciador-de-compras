@@ -167,6 +167,13 @@ export default function FormEssencial({ inicial, aoTerminar, aoAbrirExistente }:
         </View>
       </View>
 
+      {unidade === 'UN' && (
+        <Text style={dica}>
+          Conte as unidades mesmo (ovos, rolos). Se a nota diz quantas vêm, como "OVOS 10UN", o app
+          conta as de dentro.
+        </Text>
+      )}
+
       <Text style={rotulo}>3. Quanto tempo isso geralmente dura?</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {DURACOES.map((d) => {

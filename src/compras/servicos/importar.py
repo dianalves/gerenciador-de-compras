@@ -33,6 +33,11 @@ def salvar_nota(sessao: Session, nota: NotaFiscal, *, origem: str = "foto",
     # Produtos resolvidos antes de montar a compra (cada um pode precisar ser criado).
     produtos = [produto_para(sessao, item.descricao, item.categoria) for item in nota.itens]
 
+    # "O anterior acabou?": o que já tinha desses itens ANTES desta compra. Consultado antes de
+    # montar a Compra, para o banco não ver uma compra "pela metade" no meio da consulta.
+    from compras.reposicao.anterior import perguntas_ao_comprar
+    perguntas = perguntas_ao_comprar(sessao, produtos)
+
     compra = Compra(
         estabelecimento=estab,
         chave_acesso=nota.chave_acesso,
@@ -50,6 +55,7 @@ def salvar_nota(sessao: Session, nota: NotaFiscal, *, origem: str = "foto",
     sessao.add(compra)
     sessao.flush()  # gera o id da compra
     registrar_compra(sessao, compra)
+    compra.perguntas_acabou = perguntas  # atributo só em memória, para a API mostrar
 
     from compras.reposicao.lista import marcar_comprados_da_nota
     marcar_comprados_da_nota(sessao, compra)  # o que estava na lista e veio na nota

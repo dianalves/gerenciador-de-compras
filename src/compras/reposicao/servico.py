@@ -72,10 +72,16 @@ def _lista(texto: str) -> list[str]:
     return [sem_acento(p).strip() for p in (texto or "").split(",") if p.strip()]
 
 
+def _singular(palavra: str) -> str:
+    """Plural simples: OVOS -> OVO, ROLOS -> ROLO (palavras curtas como GAS ficam iguais)."""
+    return palavra[:-1] if len(palavra) > 3 and palavra.endswith("S") else palavra
+
+
 def _palavra_casa(palavra_nome: str, palavra_produto: str) -> bool:
-    """HIGIENICO (nome) casa com HIG (cupom abreviou); SAL (nome) NÃO casa com SALGADINHO."""
-    return palavra_nome == palavra_produto or (
-        len(palavra_produto) >= 3 and palavra_nome.startswith(palavra_produto))
+    """HIGIENICO (nome) casa com HIG (cupom abreviou); SAL (nome) NÃO casa com SALGADINHO;
+    singular e plural valem igual (essencial "Ovo" reconhece "OVOS" no cupom)."""
+    nome, produto = _singular(palavra_nome), _singular(palavra_produto)
+    return nome == produto or (len(produto) >= 3 and nome.startswith(produto))
 
 
 def _nome_casa(grupo: str, nome_produto: str) -> bool:
@@ -102,12 +108,25 @@ def produto_e_do_essencial(produto: Produto, essencial: Essencial) -> bool:
     return any(_nome_casa(grupo, produto.nome) for grupo in _lista(essencial.palavras))
 
 
+def contagem(produto: Produto) -> Optional[Decimal]:
+    """Quantas unidades vêm na embalagem ("OVOS KORIN 10UN" -> 10). Produtos salvos antes de o
+    normalizador entender contagem são relidos pelo nome."""
+    from compras.produtos.normalizar import normalizar
+
+    if produto.unidade_tamanho == "un" and produto.tamanho:
+        return produto.tamanho
+    lido = normalizar(produto.nome)
+    return lido.tamanho if lido.unidade == "un" and lido.tamanho else None
+
+
 def na_unidade(quantidade: Decimal, unidade_item: str, produto: Produto,
                unidade_alvo: str) -> Optional[Decimal]:
-    """Converte o que tem no estoque para kg/L do essencial. None = não sei o tamanho."""
+    """Converte o que tem no estoque para a unidade do essencial. None = não sei o tamanho.
+    Em "un", conta as unidades de dentro quando o cupom informa (1 caixa de 10UN = 10)."""
     unidade_item = (unidade_item or "UN").upper()
     if unidade_alvo == "un":
-        return quantidade
+        dentro = contagem(produto) if unidade_item == "UN" else None
+        return quantidade * dentro if dentro else quantidade
     if unidade_alvo == "kg":
         if unidade_item == "KG":
             return quantidade
@@ -240,6 +259,9 @@ def _pacote_dos_produtos(sessao: Session, produtos: list[Produto]) -> tuple[str,
             ItemCompra.produto_id == produto.id, ItemCompra.unidade == "KG"))
         if media_kg:
             return "kg", Decimal(str(media_kg)).quantize(Decimal("0.001"))
+        dentro = contagem(produto)
+        if dentro:  # "OVOS 10UN": a compra de costume são 10 unidades
+            return "un", dentro
     return "un", Decimal("1")
 
 
@@ -403,6 +425,8 @@ def _para_unidade_do_produto(quantidade: Decimal, unidade_essencial: str, produt
                              unidade_item: str) -> tuple[Decimal, str]:
     """Inverso de na_unidade: X kg do essencial -> quantas embalagens desse produto."""
     unidade_item = (unidade_item or "UN").upper()
+    if unidade_essencial == "un" and unidade_item == "UN" and contagem(produto):
+        return (quantidade / contagem(produto)).quantize(Decimal("0.001")), "UN"  # 5 ovos = 0,5 cx
     if unidade_essencial == "un" or unidade_item in ("KG", "L", "LT"):
         return quantidade, unidade_item
     if unidade_essencial == "kg" and produto.unidade_tamanho == "g" and produto.tamanho:

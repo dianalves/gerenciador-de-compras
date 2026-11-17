@@ -11,5 +11,21 @@ services:
     volumes:
       - dados_postgres:/var/lib/postgresql/data
 
+  # Automações (n8n): http://localhost:5678
+  # De dentro do container, a API do Mac fica em http://host.docker.internal:8000
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: compras-n8n
+    ports:
+      - "5678:5678"
+    environment:
+      GENERIC_TIMEZONE: America/Sao_Paulo
+      TZ: America/Sao_Paulo
+    volumes:
+      - dados_n8n:/home/node/.n8n
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
 volumes:
   dados_postgres:
+  dados_n8n:

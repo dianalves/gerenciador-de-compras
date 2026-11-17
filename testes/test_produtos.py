@@ -85,3 +85,10 @@ def test_sugerir_e_juntar():
     assert apelidos == 2
     # depois de juntar, a descrição cortada já cai no produto certo
     assert produto_para(s, "ENERGETICO MONSTER 4", "bebidas").id == cheio.id
+
+
+def test_contagem_no_nome():
+    assert normalizar("OVOS KORIN VERMELHO 10UN").nome == "OVOS KORIN VERMELHO 10 un"
+    assert normalizar("HASTE FLEX COTONET 75UN").tamanho == 75
+    assert normalizar("PAPEL HIG NEVE 12 ROLOS").tamanho == 12
+    assert normalizar("RUCULA - UNIDADE").tamanho is None  # "unidade" sem número não é contagem

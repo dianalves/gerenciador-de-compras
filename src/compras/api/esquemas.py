@@ -20,6 +20,19 @@ class Duvida(BaseModel):
     leitura_zoom: Decimal
 
 
+class ItemAnteriorSaida(BaseModel):
+    produto_id: int
+    nome: str
+    unidade: str
+    quantidade: Decimal
+
+
+class PerguntaAcabouSaida(BaseModel):
+    nome: str
+    resumo: str
+    itens: List[ItemAnteriorSaida]
+
+
 class ResultadoImportacao(BaseModel):
     salva: bool
     compra_id: Optional[int] = None
@@ -28,6 +41,7 @@ class ResultadoImportacao(BaseModel):
     diferenca: Decimal
     categorias: Optional[str] = None
     duvidas: List[Duvida] = []
+    perguntas_acabou: List[PerguntaAcabouSaida] = []  # "o anterior acabou?"
     nota: NotaFiscal
 
 
@@ -242,3 +256,8 @@ class ItemListaEdicao(BaseModel):
     quantidade: Optional[Decimal] = Field(None, gt=0)
     unidade: Optional[str] = None
     status: Optional[str] = Field(None, description="pendente | comprado")
+
+
+class RespostaAnteriorAcabou(BaseModel):
+    compra_id: Optional[int] = Field(None, description="A nota que trouxe o item novo")
+    itens: List[ItemAnteriorSaida]

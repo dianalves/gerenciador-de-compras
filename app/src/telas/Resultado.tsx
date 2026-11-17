@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 
-import { api, ErroApi, ResultadoImportacao } from '../api';
+import { api, ErroApi, PerguntaAcabou, ResultadoImportacao } from '../api';
 import { cores, estilos } from '../estilo';
 import { nomeCategoria, reais } from '../formato';
 
@@ -17,6 +17,7 @@ export default function Resultado({ link, html, aoEscanearOutro, aoInicio }: Pro
   const [resultado, setResultado] = useState<ResultadoImportacao | null>(null);
   const [erro, setErro] = useState<{ status: number; mensagem: string } | null>(null);
   const [enviando, setEnviando] = useState(true);
+  const [respondidas, setRespondidas] = useState<Record<string, 'acabou' | 'tenho'>>({});
 
   async function enviar(forcar: boolean) {
     setEnviando(true);
@@ -35,6 +36,20 @@ export default function Resultado({ link, html, aoEscanearOutro, aoInicio }: Pro
     enviar(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function responder(p: PerguntaAcabou, resposta: 'acabou' | 'tenho') {
+    setRespondidas((r) => ({ ...r, [p.nome]: resposta }));
+    if (resposta === 'tenho') return; // nada muda: os dois continuam somados
+    try {
+      await api.anteriorAcabou(resultado?.compra_id ?? null, p.itens);
+    } catch (e) {
+      setRespondidas((r) => {
+        const { [p.nome]: _, ...resto } = r;
+        return resto;
+      });
+      setErro({ status: 0, mensagem: (e as Error).message });
+    }
+  }
 
   if (enviando) {
     return (
@@ -90,6 +105,38 @@ export default function Resultado({ link, html, aoEscanearOutro, aoInicio }: Pro
           {!resultado.salva && (
             <Text style={{ color: cores.alerta, marginTop: 12 }}>{resultado.mensagem}</Text>
           )}
+        </View>
+      )}
+
+      {resultado?.salva && resultado.perguntas_acabou.length > 0 && (
+        <View style={estilos.cartao}>
+          <Text style={{ fontWeight: '700', color: cores.texto, fontSize: 16 }}>O anterior acabou?</Text>
+          <Text style={{ color: cores.suave, fontSize: 13, marginBottom: 6 }}>
+            Você comprou itens que ainda apareciam no estoque.
+          </Text>
+          {resultado.perguntas_acabou.map((p, k) => {
+            const resposta = respondidas[p.nome];
+            return (
+              <View key={p.nome} style={{ paddingVertical: 10, borderTopWidth: k ? 1 : 0, borderTopColor: cores.borda }}>
+                <Text style={{ color: cores.texto, fontWeight: '600' }}>{p.nome}</Text>
+                <Text style={{ color: cores.suave, fontSize: 13 }}>Ainda tinha: {p.resumo}</Text>
+                {resposta ? (
+                  <Text style={{ color: cores.primaria, marginTop: 6 }}>
+                    {resposta === 'acabou' ? '✓ O anterior acabou' : '✓ Ainda tem: somado ao novo'}
+                  </Text>
+                ) : (
+                  <View style={{ flexDirection: 'row', marginTop: 8 }}>
+                    <Pressable style={[estilos.botaoMini, { marginRight: 8 }]} onPress={() => responder(p, 'acabou')}>
+                      <Text style={estilos.botaoMiniTexto}>Acabou</Text>
+                    </Pressable>
+                    <Pressable style={estilos.botaoMini} onPress={() => responder(p, 'tenho')}>
+                      <Text style={estilos.botaoMiniTexto}>Ainda tenho</Text>
+                    </Pressable>
+                  </View>
+                )}
+              </View>
+            );
+          })}
         </View>
       )}
 

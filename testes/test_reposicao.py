@@ -135,14 +135,14 @@ def test_casa_nova_comeca_sem_essenciais():
         assert reposicao.casa(s).adultos == 1
 
 
-def test_essencial_por_embalagem(sessao):
-    """Papel higiênico: sem peso no nome, conta por embalagem. 1 pacote dura 14 dias."""
+def test_essencial_conta_as_unidades_de_dentro(sessao):
+    """Papel higiênico: "12 ROLOS" no nome -> conta rolos. 1 pacote (12 rolos) dura 14 dias."""
     salvar_nota(sessao, _nota("1" * 44, ("PAPEL HIG NEVE 12 ROLOS", 2, "UN", 39.80)))
     papel = reposicao.criar_essencial(sessao, "Papel higiênico", [], duracao_dias=14)
     assert papel.unidade == "un" and papel.ativo
     assert reposicao.dura_um_pacote(papel, reposicao.casa(sessao)) == pytest.approx(14, abs=0.1)
     p = _por_nome(sessao)["Papel higiênico"]
-    assert p.estoque == 2 and p.dias_restantes == pytest.approx(28, abs=0.5)
+    assert p.estoque == 24 and p.dias_restantes == pytest.approx(28, abs=0.5)  # 2 pacotes x 12
 
 
 def test_so_o_nome_sem_marca_acha_os_itens_e_o_pacote(sessao):
@@ -270,3 +270,26 @@ def test_ainda_tenho_sem_nada_no_estoque(sessao):
     cafe = reposicao.essencial_por_nome(sessao, "Café")
     p = reposicao.ainda_tenho(sessao, cafe.id, Decimal("0.5"), hoje=HOJE)
     assert p.registrado == Decimal("0.500") and p.situacao == "ok"
+
+
+def test_singular_e_plural_valem_igual(sessao):
+    """Essencial "Ovo" e cupom "OVOS KATAYAMA": tem que reconhecer (e vice-versa)."""
+    salvar_nota(sessao, _nota("1" * 44, ("OVOS KATAYAMA VERMELHO g", 1, "UN", 11.49)))
+    reposicao.criar_essencial(sessao, "Ovo", [], 15, quantidade=Decimal("1"), unidade="UN")
+    assert _por_nome(sessao)["Ovo"].situacao == "ok"
+    assert reposicao.previa(sessao, "ovos").encontrados == 1
+    assert reposicao.previa(sessao, "sal").encontrados == 0  # não pode afrouxar SAL x SALGADINHO
+
+
+def test_unidades_de_dentro_da_embalagem(sessao):
+    """"Compro 12 ovos e duram 2 semanas" + 1 caixa "OVOS KORIN VERMELHO 10UN" = 10 ovos."""
+    salvar_nota(sessao, _nota("1" * 44, ("OVOS KORIN VERMELHO 10UN", 1, "UN", 19.90)))
+    assert reposicao.previa(sessao, "ovo").quantidade_pacote == 10  # sugere "10 unidades"
+    ovo = reposicao.criar_essencial(sessao, "Ovo", [], 14, quantidade=Decimal("12"), unidade="UN")
+    p = _por_nome(sessao)["Ovo"]
+    assert p.estoque == 10 and p.situacao == "ok"
+    assert p.dias_restantes == pytest.approx(11.7, abs=0.5)  # 10 / (12 ovos a cada 14 dias)
+
+    reposicao.ainda_tenho(sessao, ovo.id, Decimal("5"), hoje=HOJE)  # "tenho 5 ovos"
+    assert estoque.saldo(sessao)[0].quantidade == Decimal("0.5")  # meia caixa
+    assert _por_nome(sessao)["Ovo"].registrado == Decimal("5.000")

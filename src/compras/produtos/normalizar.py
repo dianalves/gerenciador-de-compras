@@ -41,6 +41,9 @@ _UNIDADES = {
     "KG": ("g", 1000), "KGS": ("g", 1000), "G": ("g", 1), "GR": ("g", 1), "GRS": ("g", 1),
     "L": ("ml", 1000), "LT": ("ml", 1000), "LTS": ("ml", 1000), "LITRO": ("ml", 1000),
     "LITROS": ("ml", 1000), "ML": ("ml", 1), "M": ("ml", 1),  # "250M": ML cortado no cupom
+    # quantas unidades vêm dentro: "OVOS 10UN", "COTONETE 75UN", "PAPEL HIG 12 ROLOS"
+    "UN": ("un", 1), "UND": ("un", 1), "UNID": ("un", 1), "UNIDADES": ("un", 1),
+    "ROLOS": ("un", 1), "ROLO": ("un", 1),
 }
 _TAMANHO = re.compile(r"(?<!\d)(?<!\d[.,])(\d+(?:[.,]\d+)?)\s*(" + "|".join(
     sorted(_UNIDADES, key=len, reverse=True)) + r")(?![A-Z])")
@@ -49,8 +52,8 @@ _TAMANHO = re.compile(r"(?<!\d)(?<!\d[.,])(\d+(?:[.,]\d+)?)\s*(" + "|".join(
 @dataclass(frozen=True)
 class DescricaoNormalizada:
     palavras: tuple[str, ...]
-    tamanho: Optional[Decimal] = None  # em g ou ml
-    unidade: Optional[str] = None  # "g" | "ml"
+    tamanho: Optional[Decimal] = None  # em g, ml ou unidades dentro da embalagem
+    unidade: Optional[str] = None  # "g" | "ml" | "un"
 
     @property
     def chave(self) -> str:

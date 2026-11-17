@@ -30,6 +30,7 @@ PALAVRAS_CHAVE = {
         "MACARRAO", "MASSA", "CAPELETTI", "NOODLES", "OVO", "SAL ", "ALCAPARRA",
         "SALG.", "SALGAD", "PRINGLES", "TEMPERO", "EXTRATO", "MAIONESE", "KETCHUP",
         "MOSTARDA", "VINAGRE", "ACHOC",
+        "ATUM", "SARDINHA", "POLVILHO", "PACOCA", "DOCE ",
     ],
     "pet": [
         "RACAO", "PET ", "AREIA GATO", "PETISCO",
@@ -43,12 +44,14 @@ PALAVRAS_CHAVE = {
         "SABO.", "ESC.D", "ORAL B", "ESCOVA", "SHAMPOO", "CONDIC", "SABONETE",
         "CREME DENT", "ESCOVA DENT", "DESOD", "PAPEL HIG", "ABSORV", "FIO DENT",
         "FRALDA",
+        "HASTE", "COTONET", "COTONETE",
     ],
     "bebidas": [
         "BBS ", "BB ", "MUPY", "AGUARDENTE", "CACHACA", "VODKA", "WHISK", "GIN ",
         "H2OH", "REFR", "REFRIG", "SUCO", "CERVEJA", "CERV ", "AGUA MIN", "AGUA ",
         "VINHO", "ENERGETICO", "BEB.", "BEBIDA", "CHA ", "ISOTON", "COCA", "PEPSI",
         "GUARANA",
+        "RED BULL", "MONSTER",
     ],
     "congelados": [
         "CONGEL", "SORVETE", "PIZZA", "LASANHA", "NUGGETS", "HAMBURG",
@@ -57,6 +60,7 @@ PALAVRAS_CHAVE = {
         "LEITE", "QUEIJO", "MUSSARELA", "MUSS ", "IOGURTE", "MANTEIGA", "REQUEIJ",
         "CREAM CHEESE", "PRESUNTO", "MORTADELA", "SALAME", "C.LEITE", "CREME LEITE",
         "MARGARINA", "PETIT ",
+        "DANETTE", "SOBREMESA", "PUDIM",
     ],
     "carnes": [
         "SUIN", "BISTECA", "CARNE", "BOVIN", "FRANGO", "COXA", "SOBRE COXA", "PEITO",
@@ -65,7 +69,7 @@ PALAVRAS_CHAVE = {
         "BACON",
     ],
     "padaria": [
-        "PAO ", "BISNAGA", "BOLO PRONTO", "TORRADA", "BAGUETE",
+        "PAO ", "BISNAG", "BOLO PRONTO", "TORRADA", "BAGUETE",
     ],
     "hortifruti": [
         "FLV ", "MEXERICA", "TANGERINA", "ABOBORA", "TOMATE", "CEBOLA", "ALHO",
@@ -97,13 +101,29 @@ _PADROES = {cat: [_padrao(p) for p in palavras] for cat, palavras in PALAVRAS_CH
 CATEGORIA_PADRAO = "mercearia"  # no supermercado, o que sobra quase sempre é mercearia
 
 
-def categoria_por_palavras_ou_nada(descricao: str) -> str | None:
-    """Categoria pela lista de palavras-chave, ou None se nenhuma palavra combinou."""
-    texto = _sem_acento(descricao)
-    for categoria, padroes in _PADROES.items():
-        if any(p.search(texto) for p in padroes):
-            return categoria
+def _procurar(texto: str) -> str | None:
+    """1º a PRIMEIRA palavra (no cupom o tipo vem primeiro: COUVE MANTEIGA é couve, não
+    manteiga); se ela não decidir, o nome inteiro."""
+    palavras = texto.split()
+    for alvo in ([palavras[0]] if palavras else []) + [texto]:
+        for categoria, padroes in _PADROES.items():
+            if any(p.search(alvo) for p in padroes):
+                return categoria
     return None
+
+
+def categoria_por_palavras_ou_nada(descricao: str) -> str | None:
+    """Categoria pela lista de palavras-chave, ou None se nenhuma palavra combinou.
+    Tenta a descrição do cupom e, se não achar, o nome com as abreviações expandidas
+    pelo normalizador ("SAB FRANCIS" -> "SABONETE FRANCIS")."""
+    from compras.produtos.normalizar import normalizar
+
+    texto = _sem_acento(descricao)
+    achada = _procurar(texto)
+    if achada:
+        return achada
+    expandido = " ".join(normalizar(descricao).palavras)
+    return _procurar(expandido) if expandido and expandido != texto else None
 
 
 def categoria_por_palavras(descricao: str) -> str:

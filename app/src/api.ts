@@ -24,6 +24,9 @@ export type Nota = {
   itens: ItemNota[];
 };
 
+export type ItemAnterior = { produto_id: number; nome: string; unidade: string; quantidade: string };
+export type PerguntaAcabou = { nome: string; resumo: string; itens: ItemAnterior[] };
+
 export type ResultadoImportacao = {
   salva: boolean;
   compra_id: number | null;
@@ -32,6 +35,7 @@ export type ResultadoImportacao = {
   diferenca: string;
   categorias: string | null;
   duvidas: Duvida[];
+  perguntas_acabou: PerguntaAcabou[];
   nota: Nota;
 };
 
@@ -240,6 +244,11 @@ export const api = {
   apagarEssencial: (id: number) => chamar<void>(`/essenciais/${id}`, { method: 'DELETE' }),
   previsaoEssenciais: () => chamar<PrevisaoEssencial[]>('/essenciais/previsao'),
   lista: () => chamar<ItemLista[]>('/lista'),
+  anteriorAcabou: (compraId: number | null, itens: ItemAnterior[]) =>
+    chamar<{ registrados: number }>('/estoque/anterior-acabou', {
+      method: 'POST',
+      body: JSON.stringify({ compra_id: compraId, itens }),
+    }),
   aindaTenho: (essencialId: number, quantidade: number) =>
     chamar<PrevisaoEssencial>(`/essenciais/${essencialId}/ainda-tenho`, {
       method: 'POST',

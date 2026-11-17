@@ -7,7 +7,8 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy.orm import Session
 
 from compras.api.dependencias import obter_modelo, obter_sessao
-from compras.api.esquemas import Duvida, EntradaSefaz, ResultadoImportacao
+from compras.api.esquemas import (Duvida, EntradaSefaz, ItemAnteriorSaida,
+                                  PerguntaAcabouSaida, ResultadoImportacao)
 from compras.nota.esquema import NotaFiscal
 from compras.sefaz.importar import arquivar_html, nota_de_html
 from compras.sefaz.parser import LayoutDesconhecido
@@ -39,8 +40,12 @@ def _finalizar(nota: NotaFiscal, sessao: Session, *, salvar: bool, forcar: bool,
         compra = salvar_nota(sessao, nota, origem=origem, provedor=provedor, imagem=imagem)
     except NotaJaImportada:
         raise HTTPException(409, f"Essa nota já foi importada (chave {nota.chave_acesso}).")
+    perguntas = [PerguntaAcabouSaida(nome=p.nome, resumo=p.resumo,
+                                     itens=[ItemAnteriorSaida(**vars(i)) for i in p.itens])
+                 for p in getattr(compra, "perguntas_acabou", [])]
     return ResultadoImportacao(salva=True, compra_id=compra.id,
-                               mensagem=f"Compra #{compra.id} salva.", **base)
+                               mensagem=f"Compra #{compra.id} salva.",
+                               perguntas_acabou=perguntas, **base)
 
 
 @roteador.post("/sefaz", response_model=ResultadoImportacao,
