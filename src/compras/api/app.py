@@ -4,7 +4,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from compras.api import (rotas_compras, rotas_estoque, rotas_lista, rotas_notas,
+from compras.api import (rotas_compras, rotas_estoque, rotas_fila, rotas_lista, rotas_notas,
                          rotas_perguntas, rotas_produtos, rotas_relatorios, rotas_reposicao)
 from compras.api.dependencias import obter_sessao
 
@@ -20,6 +20,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"],
                    allow_headers=["*"])
 
 app.include_router(rotas_notas.roteador)
+app.include_router(rotas_fila.roteador)
 app.include_router(rotas_compras.roteador)
 app.include_router(rotas_relatorios.roteador)
 app.include_router(rotas_produtos.roteador)

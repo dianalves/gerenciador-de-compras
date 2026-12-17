@@ -21,6 +21,9 @@ class Configuracao(BaseSettings):
     lmstudio_url: str = "http://127.0.0.1:1234/v1"
     modelo_lmstudio: str = "qwen/qwen3-vl-8b"
 
+    # Intervalo mínimo entre consultas à SEFAZ (o firewall bloqueia consultas em sequência).
+    sefaz_intervalo_minutos: int = 5
+
 
 @lru_cache
 def obter_configuracao() -> Configuracao:

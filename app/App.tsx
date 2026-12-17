@@ -1,5 +1,6 @@
 // Abas: Início, Preços, Estoque, Perguntar.
-// Fluxo de importação (tela cheia): Câmera -> Verificação -> SEFAZ -> Resultado.
+// Fluxo de importação (tela cheia): Câmera -> Verificação (entra na fila) -> SEFAZ -> Resultado.
+// A fila guarda as notas lidas fora de casa para importar depois, no Wi-Fi.
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { BackHandler, View } from 'react-native';
@@ -8,6 +9,7 @@ import BarraAbas, { Aba } from './src/componentes/BarraAbas';
 import { ParteEstoque } from './src/componentes/SeletorEstoque';
 import { cores } from './src/estilo';
 import Essenciais from './src/telas/Essenciais';
+import Fila from './src/telas/Fila';
 import Estoque from './src/telas/Estoque';
 import Inicio from './src/telas/Inicio';
 import Lista from './src/telas/Lista';
@@ -21,6 +23,7 @@ import Verificacao from './src/telas/Verificacao';
 type Fluxo =
   | { nome: 'scanner' }
   | { nome: 'verificacao'; link: string }
+  | { nome: 'fila' }
   | { nome: 'sefaz'; link: string }
   | { nome: 'resultado'; link: string; html: string };
 
@@ -51,6 +54,9 @@ export default function App() {
     setVersao((v) => v + 1);
   };
   const escanear = () => setFluxo({ nome: 'scanner' });
+  const verFila = () => setFluxo({ nome: 'fila' });
+  // Quem chama já registrou a consulta na API (que controla o intervalo).
+  const abrirSefaz = (link: string) => setFluxo({ nome: 'sefaz', link });
 
   if (fluxo) {
     return (
@@ -62,11 +68,13 @@ export default function App() {
         {fluxo.nome === 'verificacao' && (
           <Verificacao
             link={fluxo.link}
-            aoNotaNova={() => setFluxo({ nome: 'sefaz', link: fluxo.link })}
+            aoConsultar={(nota) => abrirSefaz(nota.link)}
             aoEscanearOutro={escanear}
+            aoVerFila={verFila}
             aoInicio={sairDoFluxo}
           />
         )}
+        {fluxo.nome === 'fila' && <Fila aoConsultar={(nota) => abrirSefaz(nota.link)} aoVoltar={sairDoFluxo} />}
         {fluxo.nome === 'sefaz' && (
           <Sefaz
             link={fluxo.link}
@@ -93,6 +101,7 @@ export default function App() {
               setAba('estoque');
             }}
             aoVerLista={() => setAba('lista')}
+            aoVerFila={verFila}
           />
         )}
         {aba === 'lista' && <Lista />}

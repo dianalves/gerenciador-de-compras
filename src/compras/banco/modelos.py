@@ -161,3 +161,18 @@ class ItemLista(Base):
     atualizado_em: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 
     essencial: Mapped[Optional[Essencial]] = relationship()
+
+
+class NotaNaFila(Base):
+    """Nota escaneada esperando a consulta na SEFAZ (ex.: lida fora de casa, nos dados móveis)."""
+    __tablename__ = "fila_notas"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chave: Mapped[str] = mapped_column(String(44), unique=True)
+    link: Mapped[str] = mapped_column(String(1000))
+    tentativas: Mapped[int] = mapped_column(Integer, default=0)
+    # Horário (do Mac) em que o app abriu a SEFAZ para essa nota; controla o intervalo.
+    ultima_tentativa: Mapped[Optional[datetime]]
+    # Importada continua na tabela: a hora da última consulta precisa sobreviver.
+    importada: Mapped[bool] = mapped_column(Boolean, default=False)
+    criada_em: Mapped[datetime] = mapped_column(server_default=func.now())

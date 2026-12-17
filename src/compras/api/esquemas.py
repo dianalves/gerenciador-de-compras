@@ -261,3 +261,29 @@ class ItemListaEdicao(BaseModel):
 class RespostaAnteriorAcabou(BaseModel):
     compra_id: Optional[int] = Field(None, description="A nota que trouxe o item novo")
     itens: List[ItemAnteriorSaida]
+
+
+class EntradaFila(BaseModel):
+    link: str = Field(..., description="Link lido do QR code do cupom")
+
+
+class NotaFilaSaida(BaseModel):
+    id: int
+    chave: str
+    link: str
+    tentativas: int
+    ultima_tentativa: Optional[datetime] = None
+    criada_em: Optional[datetime] = None
+
+
+class FilaSaida(BaseModel):
+    notas: List[NotaFilaSaida]
+    liberada_em: Optional[datetime] = Field(
+        None, description="Quando a próxima consulta à SEFAZ pode ser feita (vazio = agora)")
+    intervalo_minutos: int
+
+
+class EntradaFilaResultado(BaseModel):
+    nota: NotaFilaSaida
+    nova: bool
+    liberada_em: Optional[datetime] = None

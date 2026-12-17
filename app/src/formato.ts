@@ -54,3 +54,9 @@ export function quandoAcaba(dias: number | null, acabaEm: string | null): string
   const data = acabaEm ? ` (${acabaEm.slice(8, 10)}/${acabaEm.slice(5, 7)})` : '';
   return `~${d} ${d === 1 ? 'dia' : 'dias'}${data}`;
 }
+
+/** "14:32" a partir de uma data ISO. */
+export function hora(iso: string): string {
+  const d = new Date(iso);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}

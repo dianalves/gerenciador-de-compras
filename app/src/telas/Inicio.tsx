@@ -2,19 +2,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native';
 
-import { api, GastoCategoria, GastoMensal, PrevisaoEssencial } from '../api';
+import { api, Fila, GastoCategoria, GastoMensal, PrevisaoEssencial } from '../api';
 import { API_URL } from '../config';
 import { cores, estilos } from '../estilo';
-import { nomeCategoria, nomeMes, quandoAcaba, reais } from '../formato';
+import { hora, nomeCategoria, nomeMes, quandoAcaba, reais } from '../formato';
 
-type Props = { aoEscanear: () => void; aoVerEssenciais: () => void; aoVerLista: () => void };
+type Props = {
+  aoEscanear: () => void;
+  aoVerEssenciais: () => void;
+  aoVerLista: () => void;
+  aoVerFila: () => void;
+};
 
-export default function Inicio({ aoEscanear, aoVerEssenciais, aoVerLista }: Props) {
+export default function Inicio({ aoEscanear, aoVerEssenciais, aoVerLista, aoVerFila }: Props) {
   const [meses, setMeses] = useState<GastoMensal[]>([]);
   const [selecionado, setSelecionado] = useState<GastoMensal | null>(null);
   const [categorias, setCategorias] = useState<GastoCategoria[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [previsoes, setPrevisoes] = useState<PrevisaoEssencial[] | null>(null);
+  const [fila, setFila] = useState<Fila | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
@@ -22,6 +28,7 @@ export default function Inicio({ aoEscanear, aoVerEssenciais, aoVerLista }: Prop
     setErro(null);
     try {
       api.previsaoEssenciais().then(setPrevisoes).catch(() => setPrevisoes(null));
+      api.fila().then(setFila).catch(() => setFila(null));
       const lista = await api.gastosMensais();
       setMeses(lista);
       setSelecionado((atual) => atual ?? lista[lista.length - 1] ?? null); // mês mais recente
@@ -55,6 +62,19 @@ export default function Inicio({ aoEscanear, aoVerEssenciais, aoVerLista }: Prop
       <Pressable style={estilos.botao} onPress={aoEscanear}>
         <Text style={estilos.botaoTexto}>Escanear cupom</Text>
       </Pressable>
+
+      {fila && fila.notas.length > 0 && (
+        <Pressable style={[estilos.cartao, { borderColor: cores.primaria }]} onPress={aoVerFila}>
+          <Text style={{ color: cores.primaria, fontWeight: '700', fontSize: 16 }}>
+            {fila.notas.length === 1 ? '1 nota na fila' : `${fila.notas.length} notas na fila`}
+          </Text>
+          <Text style={{ color: cores.suave, marginTop: 4 }}>
+            {fila.liberada_em && new Date(fila.liberada_em).getTime() > Date.now()
+              ? `Próxima importação liberada às ${hora(fila.liberada_em)} ›`
+              : 'No Wi-Fi de casa? Toque para importar ›'}
+          </Text>
+        </Pressable>
+      )}
 
       {previsoes !== null && (
         <CartaoAcabando previsoes={previsoes} aoAbrir={aoVerLista} aoConfigurar={aoVerEssenciais} />

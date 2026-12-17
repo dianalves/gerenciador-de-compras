@@ -59,5 +59,8 @@ def salvar_nota(sessao: Session, nota: NotaFiscal, *, origem: str = "foto",
 
     from compras.reposicao.lista import marcar_comprados_da_nota
     marcar_comprados_da_nota(sessao, compra)  # o que estava na lista e veio na nota
+
+    from compras.servicos.fila import tirar_importada
+    tirar_importada(sessao, nota.chave_acesso)  # se veio da fila, sai dela
     sessao.commit()
     return compra

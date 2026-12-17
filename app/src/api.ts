@@ -153,8 +153,23 @@ export type ItemLista = {
   dias_restantes: number | null;
 };
 
+export type NotaFila = {
+  id: number;
+  chave: string;
+  link: string;
+  tentativas: number;
+  ultima_tentativa: string | null;
+  criada_em: string | null;
+};
+export type Fila = { notas: NotaFila[]; liberada_em: string | null; intervalo_minutos: number };
+
+/** Resultado de escanear: entrou na fila, ou a nota já estava cadastrada. */
+export type Escaneada =
+  | { tipo: 'na_fila'; nota: NotaFila; nova: boolean; liberada_em: string | null }
+  | { tipo: 'cadastrada'; compra: CompraResumo };
+
 export class ErroApi extends Error {
-  constructor(public status: number, mensagem: string) {
+  constructor(public status: number, mensagem: string, public corpo?: any) {
     super(mensagem);
   }
 }
@@ -175,13 +190,14 @@ async function chamar<T>(caminho: string, opcoes: RequestInit = {}): Promise<T> 
   }
   if (!resposta.ok) {
     let detalhe = `Erro ${resposta.status}`;
+    let corpo: any;
     try {
-      const corpo = await resposta.json();
+      corpo = await resposta.json();
       detalhe = typeof corpo.detail === 'string' ? corpo.detail : JSON.stringify(corpo.detail);
     } catch {
       // resposta sem JSON: fica a mensagem genérica
     }
-    throw new ErroApi(resposta.status, detalhe);
+    throw new ErroApi(resposta.status, detalhe, corpo);
   }
   return (resposta.status === 204 ? undefined : await resposta.json()) as T;
 }
@@ -202,6 +218,36 @@ export const api = {
       throw e;
     }
   },
+  /** Põe a nota na fila (ou avisa que ela já está cadastrada). Não acessa a SEFAZ. */
+  escanear: async (link: string): Promise<Escaneada> => {
+    try {
+      const r = await chamar<{ nota: NotaFila; nova: boolean; liberada_em: string | null }>('/fila', {
+        method: 'POST',
+        body: JSON.stringify({ link }),
+      });
+      return { tipo: 'na_fila', ...r };
+    } catch (e) {
+      if (e instanceof ErroApi && e.status === 409 && e.corpo) {
+        const c = e.corpo;
+        return {
+          tipo: 'cadastrada',
+          compra: {
+            id: c.compra_id,
+            estabelecimento: c.estabelecimento,
+            data_emissao: c.data_emissao,
+            valor_total: c.valor_total,
+            quantidade_itens: c.quantidade_itens,
+            origem: 'sefaz',
+          },
+        };
+      }
+      throw e;
+    }
+  },
+  fila: () => chamar<Fila>('/fila'),
+  /** Registra a consulta (a API recusa com 429 se ainda não passou o intervalo). */
+  consultarDaFila: (id: number) => chamar<NotaFila>(`/fila/${id}/tentativa`, { method: 'POST' }),
+  removerDaFila: (id: number) => chamar<void>(`/fila/${id}`, { method: 'DELETE' }),
   enviarSefaz: (html: string, link: string, forcar = false) =>
     chamar<ResultadoImportacao>(`/notas/sefaz?forcar=${forcar}`, {
       method: 'POST',

@@ -24,6 +24,8 @@ recebe aviso do que está acabando e pergunta sobre as compras em linguagem natu
 
 - **Importa a nota pelo QR code**: a câmera lê o QR, a consulta oficial da SEFAZ abre dentro
   do app, o usuário resolve o captcha e a nota é capturada sozinha. Valores exatos, sem digitação.
+- **Escaneia em qualquer lugar, importa em casa**: o QR lido no mercado vai para uma **fila**;
+  no Wi-Fi de casa, o app consulta a SEFAZ uma nota por vez, com intervalo, para não ser bloqueado.
 - **Mostra para onde vai o dinheiro**: gasto por mês e por categoria (carnes, bebidas,
   hortifrúti...), classificados automaticamente.
 - **Compara preços**: reconhece o mesmo produto escrito de jeitos diferentes em mercados
@@ -93,7 +95,13 @@ consultado nenhuma ferramenta é bloqueada em código.
 ajuste e lançamento manual viram registros com data. O saldo é a soma — dá para auditar, e
 cada correção do usuário vira dado para o aprendizado de consumo.
 
-**6. Previsão de reposição explicável.** Consumo diário = o que a casa costuma comprar ÷ quanto
+**6. Fila com intervalo controlado pelo servidor.** O firewall da SEFAZ bloqueia o IP quando
+vê consultas pelos dados móveis ou em sequência. Ler o QR não acessa a SEFAZ, então ele pode
+acontecer em qualquer lugar: a nota entra numa fila, e a API só libera a próxima consulta depois
+do intervalo (responde `429` antes disso). Os horários comparados são todos gravados pelo mesmo
+relógio — o banco no Docker grava em UTC, e misturar os dois travaria a fila por 3 horas.
+
+**7. Previsão de reposição explicável.** Consumo diário = o que a casa costuma comprar ÷ quanto
 dura, ajustado pelos moradores. A estimativa conta a partir da **data do cupom**, e o usuário
 corrige com um toque ("ainda tenho 1 kg"), o que vira nova referência. Ao importar uma nota
 com o item ainda em estoque, o app pergunta *"o anterior acabou?"* — o sinal mais valioso para
@@ -125,7 +133,7 @@ a próxima fase (aprender o ritmo real da casa).
 │   ├── ia/           # agente LangGraph e suas ferramentas
 │   ├── banco/        # modelos SQLAlchemy e migrações
 │   └── cli.py        # comando `compras`
-├── migracoes/        # Alembic (0001 → 0006)
+├── migracoes/        # Alembic (0001 → 0007)
 ├── app/              # app React Native (Expo)
 ├── automacoes/       # fluxos do n8n exportados
 └── testes/           # pytest
@@ -163,6 +171,7 @@ Documentação interativa em `/docs` (gerada pelo FastAPI).
 | Área | Rotas |
 |---|---|
 | Notas | `POST /notas/sefaz` (HTML da consulta) · `POST /notas/foto` (alternativa) |
+| Fila | `GET/POST /fila` · `POST /fila/{id}/tentativa` (429 se ainda não passou o intervalo) · `DELETE /fila/{id}` |
 | Compras | `GET /compras` · `GET /compras/{id}` · `GET /compras/chave/{chave}` · `DELETE /compras/{id}` |
 | Relatórios | `GET /relatorios/gastos-mensais` · `/categorias` · `/produtos` |
 | Produtos | `GET /produtos` · `/produtos/{id}/precos` · `/produtos/comparar-mercados` |
@@ -212,8 +221,7 @@ limpeza porque "CERVEJA" contém "VEJA", ovo "acabado" porque a caixa tinha 10 u
 
 ## 🗺️ Próximos passos
 
-- [ ] Fila de notas: escanear várias e importar uma por vez, respeitando o limite da SEFAZ
 - [ ] Aprender o consumo real da casa (a partir de "acabou", correções e intervalos entre compras)
 - [ ] Bot do Telegram que responde (`/lista`, `/add`, perguntas ao agente) via webhooks no n8n
-- [ ] API na nuvem (Render + Neon) com login, para usar o app fora de casa
+- [ ] API na nuvem (Render + Neon) com login (hoje o acesso de fora é por VPN, com Tailscale)
 - [ ] Versão iOS
